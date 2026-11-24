@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>Vocabulario Avanzado - Clase</title>
+    
+    <style>
+        :root { --p: #2c3e50; --a: #3498db; --bg: #f4f7f6; --ok: #27ae60; --bad: #e74c3c; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 20px 0;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        /* Título centrado */
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+
+        /* Botones para cambiar entre filas */
+        .row-selector {
+            display: flex;
+            gap: 10px;
+            width: 90vw;
+            max-width: 450px;
+            margin-bottom: 15px;
+        }
+
+        .row-btn {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid var(--p);
+            border-radius: 10px;
+            background: white;
+            color: var(--p);
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .row-btn.active {
+            background: var(--p);
+            color: white;
+        }
+
+        .card-container { 
+            perspective: 1000px;
+            width: 90vw; 
+            max-width: 450px; 
+            height: 300px; 
+            cursor: pointer;
+            touch-action: manipulation; 
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card { 
+            width: 100%;
+            height: 100%; 
+            position: relative; 
+            transition: transform 0.4s; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1); 
+            border-radius: 15px;
+            transform-style: preserve-3d;
+            -webkit-transform-style: preserve-3d;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+
+        .face { 
+            position: absolute;
+            width: 100%; 
+            height: 100%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 25px; 
+            box-sizing: border-box; 
+            border-radius: 15px; 
+            text-align: center; 
+            font-size: 1.4rem;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        .front { background: white; color: var(--p); font-weight: bold; border: 2px solid #ddd; }
+        .back { background: var(--a); color: white; transform: rotateY(180deg); font-size: 1.2rem; }
+
+        .controls { 
+            margin-top: 15px;
+            display: flex; 
+            gap: 10px; 
+            width: 90vw; 
+            max-width: 450px;
+        }
+
+        .action-controls {
+            margin-top: 10px;
+            display: flex;
+            gap: 10px;
+            width: 90vw;
+            max-width: 450px;
+        }
+
+        button { 
+            flex: 1;
+            padding: 15px 10px; 
+            border: none; 
+            border-radius: 12px; 
+            background: var(--p); 
+            color: white; 
+            font-size: 1rem; 
+            font-weight: bold;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .btn-know { background: var(--ok); }
+        .btn-dont-know { background: var(--bad); }
+
+        .info { margin-top: 12px; font-weight: bold; color: #7f8c8d; }
+        
+        .btn-invert { 
+            background: #8e44ad; 
+            color: white; 
+            border: none;
+            border-radius: 12px;
+            padding: 15px; 
+            font-weight: bold; 
+            width: 90vw; 
+            max-width: 450px;
+            cursor: pointer; 
+            margin-bottom: 15px; 
+            font-size: 1rem;
+        }
+
+        /* Botón para reiniciar el progreso */
+        .btn-reset {
+            background: #7f8c8d;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 10px;
+            font-weight: normal;
+            width: 90vw;
+            max-width: 450px;
+            cursor: pointer;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            transition: opacity 0.3s;
+        }
+        .btn-reset:hover { opacity: 1; }
+
+        @media (max-height: 600px) {
+            .card-container { height: 220px; }
+            .face { font-size: 1.1rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Salud y enfermedades</h1>
+    <button class="btn-invert" onclick="invertirIdiomas()">🔄 Invertir: <span id="modo-texto">Español ➡ Checo</span></button>
+
+    <div class="row-selector">
+        <button class="row-btn active" id="btn-fila-no" onclick="setFila('no')">Por aprender (<span id="count-no">0</span>)</button>
+        <button class="row-btn" id="btn-fila-si" onclick="setFila('si')">Ya aprendidas (<span id="count-si">0</span>)</button>
+    </div>
+
+    <div class="card-container" onclick="flip()">
+        <div class="card" id="c">
+            <div class="face front" id="q">Cargando...</div>
+            <div class="face back" id="a">...</div>
+        </div>
+    </div>
+
+    <div class="info" id="status">0 / 0</div>
+
+    <div class="controls">
+        <button onclick="prev()">⬅ Ant.</button>
+        <button onclick="shuffle()">🔀 Mezclar</button>
+        <button onclick="next()">Sig. ➡</button>
+    </div>
+
+    <div class="action-controls" id="eval-controls">
+        <button class="btn-dont-know" onclick="clasificarPalabra(false)">❌ No la sé</button>
+        <button class="btn-know" onclick="clasificarPalabra(true)">✔ Ya la sé</button>
+    </div>
+
+    <button class="btn-reset" onclick="reiniciarProgreso()">🗑 Reiniciar todo el progreso</button>
+
+<script>
+    // Tu lista original de palabras
+    const todasLasPalabras = [
+        {q: "persona, f. sana x enferma x insana, de salud delicada", a: "zdravá x nemocná x nezdravá osoba, osoba s podlomeným zdravím"},
+        {q: "estar sano x delicado", a: "být zdravý x nemocný"},
+        {q: "ser sano x estar sano", a: "obecný x aktuální stav"},
+        {q: "ser una persona enfermiza", a: "často stonat"},
+        {q: "llevar una vida saludable/sana/ equilibrada x insana", a: "vestir zdravý x nezdravý život"},
+        {q: "caer enfermo/malo", a: "onemocnět"},
+        {q: "ponerse enfermo/malo", a: "onemocnět"},
+        {q: "enfermar, enfermarse", a: "onemocnět"},
+        {q: "coger/contraer la gripe", a: "dostat chřipku"},
+        {q: "tener un acceso/principios de resfriado", a: "chytat nemoc, mít příznaky"},
+        {q: "pegar/contagiar una enfermedad a alguien", a: "nakazit někoho"},
+        {q: "transmitir una enfermedad", a: "přenášet nemoc"},
+        {q: "por transmisión oral", a: "přenos orálně/ústně"},
+        {q: "por medio del tacto", a: "přenos dotykem"},
+        {q: "transmitir de insectos", a: "přenos hmyzem"},
+        {q: "sentirse débil, indispuesto, mareado, mal, enfermo", a: "cítit se slabý"},
+        {q: "adolecer de algo", a: "trpět něčím"},
+        {q: "sufrir / padecer de algo", a: "trpět něčím"},
+        {q: "malestar, m. general", a: "celková nevolnost"},
+        {q: "tener/sentir molestias en la garganta", a: "mít potíže v krku"},
+        {q: "producto, m. inocuo x nocivo, perjudicial", a: "neškodný x škodlivý, nepříznivý"},
+        {q: "perjudicar a la salud", a: "škodit zdraví"},
+        {q: "epidemia, f.", a: "epidemie"},
+        {q: "cuarentena, f.", a: "karanténa"},
+        {q: "primeros síntomas, m./signos, m.", a: "první příznaky"},
+        {q: "sentir/tener un dolor (en)", a: "pociťovat bolest"},
+        {q: "doler", a: "bolet"},
+        {q: "escocer", a: "pálit"},
+        {q: "visión borrosa", a: "rozostřené vidění"},
+        {q: "picor, m. /picazón f. de ojos", a: "svědění očí"},
+        {q: "picar", a: "svědět"},
+        {q: "pinchazo, m.", a: "bodnutí, píchnutí"},
+        {q: "dar pinchazos", a: "bodat, píchat"},
+        {q: "tener la garganta irritada", a: "mít podrážděný krk"},
+        {q: "parálisis, m. de algún miembro", a: "ochrnutí některé končetiny"},
+        {q: "mareo, m.", a: "závrať"},
+        {q: "vértigo, m.", a: "silná závrať"},
+        {q: "desmayo, m.", a: "omdlení"},
+        {q: "marearse", a: "dostávat závrať"},
+        {q: "desmayarse", a: "omdlít"},
+        {q: "no poder tomar / recobrar aliento", a: "nemoct popadnout dech"},
+        {q: "estar pálido", a: "být bledý "},
+        {q: "inflamación, f.", a: "zánět"},
+        {q: "hinchazón, m. de piel", a: "otok"},
+        {q: "inflamarse", a: "zanítit se"},
+        {q: "hincharse", a: "otékat"},
+        {q: "tener el pie entumecido", a: "mít znecitlivělé chodidlo"},
+        {q: "tener/sentir fiebre", a: "mít/cítit horečku"},
+        {q: "tener la temperatura alta", a: "mít zvýšenou teplotu"},
+        {q: "tener unas décimas / tener décimas", a: "mít mírně zvýšenou teplotu"},
+        {q: "subir la fiebre", a: "stoupající horečka"},
+        {q: "tener la nariz taponada / tener un constipado de nariz", a: "mít rýmu"},
+        {q: "tos, f., tos seca", a: "kašel, suchý kašel"},
+        {q: "estornudo, m.", a: "kýchnutí"},
+        {q: "toser", a: "kašlat"},
+        {q: "estornudar", a: "kýchat"},
+        {q: "arder la garganta", a: "pálit v krku"},
+        {q: "estar afónico", a: "přijít o hlas"},
+        {q: "estar bajo de defensas", a: "mít oslabenou imunitu"},
+        {q: "inmunidad, f. baja / debilitada", a: "nízká/oslabená imunita"},
+        {q: "defensas bajas", a: ""},
+        {q: "tener bajo / alto nivel de azúcar en la sangre", a: "mít nízkou/vysokou hladinu cukru v krvi (hypoglykémie, hyperglykémie)"},
+        {q: "tener el colesterol alto", a: "mít vysoký cholesterol"},
+        {q: "tener la tensión / presión alta / baja", a: "mít nízký/vysoký tlak"},
+        {q: "doler la cabeza", a: "bolet hlava"},
+        {q: "zumbar los oídos", a: "hukot v uších"},
+        {q: "tener escalofríos", a: "mít zimnici"},
+        {q: "tener náuseas", a: "mít nevolnost"},
+        {q: "tener mareos", a: "mít závratě"},
+        {q: "sudar / transpirar", a: "potit se"},
+        {q: "tener ganas de vomitar/devolver/echar", a: "chtít zvracet"},
+        {q: "tener un dolor fuerte/intenso/ agudo x ligero", a: "cítit silnou/intenzivní/ostrou x mírnou bolest"},
+        {q: "sentir un poco de dolor", a: "cítit trochu bolesti"},
+        {q: "doloroso x dolorido x doliente", a: "bolestivý x bolavý x trpící bolestí"},
+        {q: "ampolla, f.", a: "puchýř"},
+        {q: "erupción, f.", a: "vyrážka"},
+        {q: "roncha, f.", a: "otok"},
+        {q: "sarpullido, m.", a: "vyrážka"},
+        {q: "sabañón, m.", a: "omrzlina"},
+        {q: "quemadura, f.", a: "spálenina"},
+        {q: "pus, m.", a: "hnis"},
+        {q: "supurar", a: "hnisat"},
+        {q: "supuración, f.", a: "hnisání"},
+        {q: "insomnio, m.", a: "nespavost"},
+        {q: "inapetencia, f.", a: "nechutenství"},
+        {q: "perder el apetito / las ganas de comer", a: "ztratit chuť k jídlu"},
+        {q: "enfermedad, f., aguda, grave seria x leve", a: "akutní, vážná x mírná nemoc"},
+        {q: "enfermedad, f. hereditaria, profesional, mental, infantil, congénita", a: "nemoc dědičná, z povolání, duševní, dětská, vrozená"},
+        {q: "enfermedad, f. degenerativa, crónica, curable, incurable, mortal, contagiosa/infecciosa", a: "degenerativní, chronická, léčitelná, nevyléčitelná, smrtelná"},
+        {q: "infección, f. vírica", a: "virová infekce"},
+        {q: "infección, f. bacterial", a: "bakteriální infekce"},
+        {q: "desarreglo, m.", a: "narušení"},
+        {q: "alteración, f.", a: "změna"},
+        {q: "bacilo, m.", a: "bacil"},
+        {q: "virus, m.", a: "virus"},
+        {q: "bacteria, f.", a: "bakterie"},
+        {q: "moho, m.", a: "plíseň"},
+        {q: "enfermedades infecciosas", a: "infekční nemoci"},
+        {q: "escarlatina, f.", a: "spála"},
+        {q: "sarampión, m.", a: "spalničky"},
+        {q: "varicela, f., viruela, f.", a: "plané x pravé neštovice"},
+        {q: "meningitis, f.", a: "meningitida - zánět mozkových blan"},
+        {q: "hepatitis, f.", a: "hepatitida - zánět jater"},
+        {q: "difteria, f.", a: "záškrt"},
+        {q: "polio, f.", a: "dětská obrna"},
+        {q: "faringitis, f.", a: "zánět hltanu"},
+        {q: "tuberculosis, f.", a: "tuberkulóza"},
+        {q: "apendicitis, f.", a: "zánět slepého střeva"},
+        {q: "cólera, m. x cólera, f.", a: "cholera x zlost"},
+        {q: "peste, f.", a: "mor"},
+        {q: "tifus, m.", a: "tyfus"},
+        {q: "catarro, m./resfriado, m./ constipado, m. / resfrío, m. / trancazo, m. coloq", a: "nachlazení"},
+        {q: "gripe, f. / gripa f.", a: "chřipka"},
+        {q: "anginas, f. pl.", a: "angína"},
+        {q: "bronquitis, f.", a: "zánět průdušek"},
+        {q: "pulmonía, f.", a: "zápal plic"},
+        {q: "gastritis, f.", a: "zánět žaludku"},
+        {q: "Ardor de estómago, m.", a: "pálení žaludku"},
+        {q: "Acidez de estómago, f.", a: "pálení žáhy"},
+        {q: "diarrea, f.", a: "průjem"},
+        {q: "estreñimiento, m.", a: "zácpa"},
+        {q: "desarreglos, pl.m. digestivos", a: "zažívací potíže"},
+        {q: "úlcera, f. de estómago", a: "žaludeční vřed"},
+        {q: "indigestión, f.", a: "zažívací potíže, špatné trávení"},
+        {q: "empacho, m.", a: "přejedení, těžkost po jídle"},
+        {q: "gripe, f. estomacal", a: "střevní chřipka"},
+        {q: "reflujo, m. gastroesofágico (ERGE)", a: "gastroezofageální reflux - zpětný tok obsahu žaludku do jícnu"},
+        {q: "enfermedades de estilo de vida", a: ""},
+        {q: "enfermedades metabólicas", a: "metabolická onemocnění"},
+        {q: "obesidad, f.", a: "obezita"},
+        {q: "diabetes, f.", a: "cukrovka"},
+        {q: "osteoporosis, f.", a: "osteoporóza - řídnutí kostí"},
+        {q: "asma, f.", a: "astma"},
+        {q: "alergia, f.", a: "alergie"},
+        {q: "hipertensión, f.", a: "hypertenze - vysoký krevní tlak"},
+        {q: "anemia, f.", a: "anémie (chudokrevnost)"},
+        {q: "ataque, m. cardíaco/infarto, m. (de miocardio)", a: "srdeční záchvat, infarkt myokardu"},
+        {q: "derrame, m. cerebral", a: "mozková příhoda, mrtvice"},
+        {q: "heridas y contusiones", a: "zranění a pohmožděniny"},
+        {q: "accidente, m.", a: "nehoda"},
+        {q: "contusión, f.", a: "pohmoždění"},
+        {q: "herida, f. abierta/sin curar/ fresca x cerrada/curada, sangrante", a: "otevřená, nezahojená, čerstvá x zahojená krvácející rána"},
+        {q: "sangrar", a: "krvácet"},
+        {q: "cardenal, m./moratón, m. / moretón, m. / morete, m.", a: "modřina"},
+        {q: "quemadura, f.", a: "popálenina"},
+        {q: "sabañón, m.", a: "omrzlina"},
+        {q: "orzuelo, m. / perrilla4 f.", a: "ječné zrno"},
+        {q: "cortarse", a: "pořezat se"},
+        {q: "hemorragia, f.", a: "krvácení"},
+        {q: "morir desangrado", a: "vykrvácet"},
+        {q: "fractura, f., rotura, f.", a: "zlomenina"},
+        {q: "Fracturarse/ romperse (romperse el brazo)", a: "zlomit si (ruku)"},
+        {q: "contusión, f.", a: "pohmožděnina"},
+        {q: "golpe, m.", a: "rána"},
+        {q: "Rasponazo, m./ raspón, m./ raspadura, f.", a: "odřenina"},
+        {q: "Arañazo, m / rasguño, m", a: "škrábanec"},
+        {q: "esguince, m. / torcedura, f. de tobillo", a: "podvrtnutí kotníku"},
+        {q: "torcerse un tobillo", a: "podvrtnout si kotník"},
+        {q: "picadura, f. / piquete, m.", a: "štípnutí"},
+        {q: "corte, m.", a: "řezná rána, pořezání"},
+        {q: "hacerse una herida en / herirse", a: "způsobit si zranění/zranit se"},
+        {q: "darse un golpe en la cabeza con la mesa", a: "udeřit se hlavou o stůl"},
+        {q: "lastimarse/dañarse/golpearse", a: "ublížit si, poranit se, udeřit se"},
+        {q: "insolación, f / asoleada, f.", a: "úpal"},
+        {q: "golpe, m. de calor, sufrir un golpe de calor", a: "dostat úpal"},
+        {q: "el tratamiento", a: "léčba"},
+        {q: "tratar, curar", a: "léčit"},
+        {q: "desinfectar / limpiar la herida", a: "desinfikovat, vyčistit ránu"},
+        {q: "usar / utilizar / emplear algún desinfectante", a: "použít nějaký desinfekční prostředek"},
+        {q: "venda, f., vendaje, m.", a: "obvaz, obvazování"},
+        {q: "gasa, f.", a: "gáza"},
+        {q: "Inyectar(se)", a: "píchnout injekci"},
+        {q: "Jeringuilla/jeringa, f.", a: "injekční stříkačka"},
+        {q: "vendar (con una venda)", a: "obvázat (obvazem)"},
+        {q: "escayolar / enyesar", a: "dát do sádry/zasádrovat"},
+        {q: "escayola, f. (tener una escayola en el brazo)", a: "sádra (mít sádru na ruce)"},
+        {q: "muleta, f. (utilizar/llevar/andar con/ir con muletas)", a: "(používat, mít, chodit s) berle(mi)"},
+        {q: "agua, f. oxigenada / peróxido, m. de hidrógeno", a: "peroxid vodíku"},
+        {q: "alcohol, m.", a: "alkohol"},
+        {q: "yodo, m.", a: "jód"},
+        {q: "tirita, f. /curita, f.", a: "náplast"},
+        {q: "esparadrapo, m.", a: "náplast"},
+        {q: "pinza, f.", a: "pinzeta"},
+        {q: "algodón, m.", a: "vata, bavlna"},
+        {q: "empaste, m.", a: "zubní plomba"},
+        {q: "implante, m.", a: "implantát"},
+        {q: "punto, m.", a: "steh"},
+        {q: "Cicatrizar", a: "hojit se"},
+        {q: "medicamento, m., medicina, f., fármaco, m.", a: "léky"},
+        {q: "tomar medicamentos", a: "užívat léky"},
+        {q: "medicamento de prescripción x de venta libre", a: "lék na předpis x volně prodejný lék"},
+        {q: "pastilla, f.", a: "pilulka"},
+        {q: "píldora. f", a: "pilulka"},
+        {q: "antibióticos, m., pl.", a: "antibiotika"},
+        {q: "calmante, m. / sedante, m. / tranquilizante, m.", a: "lék na zklidnění, sedativum, uklidňující lék"},
+        {q: "analgésico, m.", a: "analgetikum - léčivo proti bolesti"},
+        {q: "somnífero, m.", a: "prášek na spaní"},
+        {q: "pomada, f. /ungüento, f.", a: "mast"},
+        {q: "solución, f.", a: "roztok"},
+        {q: "gotas, f., pl. / gotas estomacales, gotas para la nariz", a: "žaludeční/nosní kapky"},
+        {q: "contraindicación, f.", a: "kontraindikace - staff, který zakazuje nebo omezuje použití konkrétního léku"},
+        {q: "medicamento contraindicado", a: "kontradikovaný lék - lék, který se nesmí používat"},
+        {q: "receta, f., prescripción, f.", a: "recept, předpis"},
+        {q: "recetar, prescribir", a: "předepsat"},
+        {q: "genérico, m.", a: "generický lék - cenově dostupnější alternativa k původnímu léku"},
+        {q: "primeros auxilios", a: "první pomoc"},
+        {q: "botiquín, m. (de primeros auxilios)", a: "lékárnička (první pomoci)"},
+        {q: "prestar / dar los primeros auxilios", a: "poskytnout první pomoc"},
+        {q: "socorrer / dar socorro a alguien", a: "pomoci někomu v nouzi, poskytnout někomu pomoc"},
+        {q: "hacer el boca a boca / la respiración artificial", a: "provádět dýchání z úst do úst, umělé dýchání"},
+        {q: "** estar hecho polvo", a: "estar muy cansado"},
+        {q: "** estar para el arrastre", a: "estar muy débil o en muy mal estado físico"},
+        {q: "** estar para morirse", a: "sentirse muy mal, muy enfermo"},
+        {q: "** estar en las últimas", a: "estar en un estado muy grave, cerca de morir"},
+        {q: "** no levantar cabeza", a: "no conseguir recuperarse de una enfermedad o de una situación difícil"},
+        {q: "** sano y salvo", a: "estar bien después de una situación peligrosa"},
+        {q: "** me duele hasta el aliento/alma", a: "sentir un dolor muy fuerte"},
+        {q: "** tener la cabeza como un bombo", a: "tener dolor de cabeza"},
+        {q: "** tener la nariz como un tomate", a: "tener la nariz muy roja"},
+        {q: "** parecer tísico", a: "parecer muy delgado, débil, enfermo"},
+        {q: "** tocar a alguien en la herida/ meter el dedo en la llaga", a: "hablar de un tema que causa mucho dolor"},
+        {q: "** curarse en salud", a: "hacer algo para evitar un problema antes de que ocurra"},
+        {q: "** tomarse algo a pecho", a: "dar demasiada importancia a algo"},
+
+
+
+    ];
+
+    // Listas dinámicas para clasificar las palabras
+    let palabrasNoConozco = [];
+    let palabrasYaConozco = [];
+    let invertido = false;
+    let filaActiva = 'no'; 
+    let idx = 0;
+
+    const cardEl = document.getElementById('c');
+    const qEl = document.getElementById('q');
+    const aEl = document.getElementById('a');
+    const sEl = document.getElementById('status');
+
+    // FUNCIÓN PARA GUARDAR EN LOCALSTORAGE
+    function guardarProgreso() {
+        localStorage.setItem('palabrasNoConozco', JSON.stringify(palabrasNoConozco));
+        localStorage.setItem('palabrasYaConozco', JSON.stringify(palabrasYaConozco));
+    }
+
+    // FUNCIÓN PARA CARGAR DESDE LOCALSTORAGE AL INICIAR
+    function cargarProgreso() {
+        const localNoConozco = localStorage.getItem('palabrasNoConozco');
+        const localYaConozco = localStorage.getItem('palabrasYaConozco');
+
+        if (localNoConozco !== null && localYaConozco !== null) {
+            // Si ya existe un progreso guardado, lo cargamos
+            palabrasNoConozco = JSON.parse(localNoConozco);
+            palabrasYaConozco = JSON.parse(localYaConozco);
+        } else {
+            // Si es la primera vez, iniciamos con la lista completa de origen
+            palabrasNoConozco = [...todasLasPalabras];
+            palabrasYaConozco = [];
+        }
+    }
+
+    // FUNCIÓN PARA REINICIAR TODO
+    function reiniciarProgreso() {
+        if (confirm("¿Seguro que quieres borrar tu progreso y empezar de cero?")) {
+            localStorage.removeItem('palabrasNoConozco');
+            localStorage.removeItem('palabrasYaConozco');
+            palabrasNoConozco = [...todasLasPalabras];
+            palabrasYaConozco = [];
+            idx = 0;
+            filaActiva = 'no';
+            document.getElementById('btn-fila-no').classList.add('active');
+            document.getElementById('btn-fila-si').classList.remove('active');
+            update();
+        }
+    }
+
+    function getListaActiva() {
+        return filaActiva === 'no' ? palabrasNoConozco : palabrasYaConozco;
+    }
+
+    function update() {
+        const lista = getListaActiva();
+        cardEl.classList.remove('flipped');
+
+        document.getElementById('count-no').innerText = palabrasNoConozco.length;
+        document.getElementById('count-si').innerText = palabrasYaConozco.length;
+
+        if (lista.length === 0) {
+            qEl.innerText = "¡Lista vacía!";
+            aEl.innerText = filaActiva === 'no' ? "¡Enhorabuena, has repasado todo!" : "No has añadido ninguna palabra aquí aún.";
+            sEl.innerText = "0 / 0";
+            return;
+        }
+
+        if (idx >= lista.length) idx = Math.max(0, lista.length - 1);
+
+        setTimeout(() => {
+            if (!invertido) {
+                qEl.innerText = lista[idx].q; 
+                aEl.innerText = lista[idx].a; 
+            } else {
+                qEl.innerText = Math.random() < 0 ? "Bug" : lista[idx].a; // Corrección visual fluida
+                aEl.innerText = lista[idx].q; 
+            }
+            sEl.innerText = `${idx + 1} / ${lista.length}`;
+        }, 100);
+    }    
+
+    function flip() { 
+        const lista = getListaActiva();
+        if (lista.length > 0) cardEl.classList.toggle('flipped'); 
+    }
+    
+    function next() { 
+        const lista = getListaActiva();
+        if(idx < lista.length - 1) { idx++; update(); } 
+    }
+    
+    function prev() { 
+        if(idx > 0) { idx--; update(); } 
+    }
+
+    function shuffle() {
+        const lista = getListaActiva();
+        if (lista.length > 0) {
+            lista.sort(() => Math.random() - 0.5);
+            idx = 0;
+            guardarProgreso(); // Guardamos el orden mezclado
+            update();
+        }
+    } 
+
+    function invertirIdiomas() {
+        invertido = !invertido;
+        document.getElementById('modo-texto').innerText = invertido ? "Checo ➡ Español" : "Español ➡ Checo";
+        update();
+    }
+ 
+    function setFila(tipo) {
+        filaActiva = tipo;
+        idx = 0;
+        
+        if (tipo === 'no') {
+            document.getElementById('btn-fila-no').classList.add('active');
+            document.getElementById('btn-fila-si').classList.remove('active');
+        } else {
+            document.getElementById('btn-fila-no').classList.remove('active');
+            document.getElementById('btn-fila-si').classList.add('active');
+        }
+        
+        update();
+    }
+
+    function clasificarPalabra(loSabe) {
+        let listaOrigen = filaActiva === 'no' ? palabrasNoConozco : palabrasYaConozco;
+        let listaDestino = filaActiva === 'no' ? palabrasYaConozco : palabrasNoConozco;
+
+        if (listaOrigen.length === 0) return;
+
+        if ((filaActiva === 'no' && !loSabe) || (filaActiva === 'si' && loSabe)) {
+            next();
+            return;
+        }
+
+        const palabraMovida = listaOrigen.splice(idx, 1)[0];
+        listaDestino.push(palabraMovida);
+
+        guardarProgreso(); // Guardamos los cambios automáticamente
+        update();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if(e.code === 'ArrowRight') next();
+        if(e.code === 'ArrowLeft') prev();
+        if(e.code === 'Space') flip();
+    });
+
+    // PASO INICIAL: Cargar progreso antes de renderizar la primera tarjeta
+    cargarProgreso();
+    update();
+</script>
+</body>
+</html>
